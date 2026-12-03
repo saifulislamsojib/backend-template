@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/config-conventional": "^21.3.0",
     "@stack-lint/base": "^0.3.2",
     "@stack-lint/node": "^0.3.2",
     "@stack-lint/typescript": "^0.3.2",
