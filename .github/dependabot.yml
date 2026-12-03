@@ -5,10 +5,36 @@ updates:
     directory: "/" # location of package.json
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
       - "npm"
+    groups:
+      stack-lint:
+        patterns:
+          - "@stack-lint/base"
+          - "@stack-lint/node"
+          - "@stack-lint/typescript"
+      mongodb:
+        patterns:
+          - "mongodb"
+          - "mongoose"
+          - "mongodb-memory-server"
+      pino:
+        patterns:
+          - "pino"
+          - "pino-http"
+          - "pino-pretty"
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/coverage-v8"
+          - "@vitest/eslint-plugin"
+      commitlint:
+        patterns:
+          - "@commitlint/cli"
+          - "@commitlint/config-conventional"
+
     ignore:
       # Block all major updates for every package
       - dependency-name: "*"
