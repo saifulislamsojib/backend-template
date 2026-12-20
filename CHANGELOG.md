@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/saifulislamsojib/backend-template/compare/v1.6.0...v1.7.0) (2026-12-20)
+
+
+### Features
+
+* **docs:** add Scalar OpenAPI reference ([605c715](https://github.com/saifulislamsojib/backend-template/commit/605c7158bde3c12cf758154e763cf3fb451dd157))
+
+
+### Bug Fixes
+
+* **server:** bound shutdown time and guard against repeated calls ([85627d4](https://github.com/saifulislamsojib/backend-template/commit/85627d491e75d048d5dc3cd4ec1f9f00e8e01b89))
+
 ## [1.6.0](https://github.com/saifulislamsojib/backend-template/compare/v1.5.0...v1.6.0) (2026-12-03)
 
 
