@@ -54,24 +54,27 @@ describe("logger output", () => {
     });
   });
 
-  it("redacts Set-Cookie in HTTP completion logs", async () => {
+  it("redacts X-App-Key and Set-Cookie in HTTP completion logs", async () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     const { default: logger } = await import("./logger");
     const token = "synthetic-cookie-token";
+    const appKey = "synthetic-app-key";
     const app = express();
     app.use(pinoHttp({ logger: logger.child({}, { level: "info" }) }));
     app.get("/", (_req, res) => {
       res.cookie("access-token", token).sendStatus(status.OK);
     });
 
-    const response = await request(app).get("/").expect(status.OK);
+    const response = await request(app).get("/").set("X-App-Key", appKey).expect(status.OK);
     expect(response.get("Set-Cookie")).toContain(`access-token=${token}; Path=/`);
 
     expect(write).toHaveBeenCalledTimes(1);
     const output = String(write.mock.calls[0]?.[0]);
     expect(output).not.toContain(token);
+    expect(output).not.toContain(appKey);
     expect(JSON.parse(output)).toMatchObject({
       msg: "request completed",
+      req: { headers: { "x-app-key": "[REDACTED]" } },
       res: { statusCode: status.OK, headers: { "set-cookie": "[REDACTED]" } },
     });
   });

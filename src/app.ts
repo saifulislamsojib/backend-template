@@ -18,9 +18,9 @@ const { API_DOCS_ENABLED, CLIENT_ORIGIN, NODE_ENV } = env;
 const app = express();
 
 // app middleware
+app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
 app.use(cookieParser());
 app.use(express.json());
-app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
 app.set("trust proxy", 1);
 app.enable("case sensitive routing");
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
