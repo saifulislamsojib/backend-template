@@ -21,21 +21,26 @@ const passwordSchema = (field = "Password") => {
     });
 };
 
-const loginSchemaObj = {
-  email: z.email().toLowerCase(),
-  password: passwordSchema(),
-};
+const newPasswordSchema = (field = "Password") =>
+  passwordSchema(field)
+    .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+      error: `${field} must be at most 72 UTF-8 bytes`,
+    })
+    .describe("After trimming, the maximum is 72 UTF-8 bytes.");
+
+const emailSchema = z.email().toLowerCase();
 
 const registerUserSchema = z.object({
   name: z.string().trim().min(1).max(255),
-  ...loginSchemaObj,
+  email: emailSchema,
+  password: newPasswordSchema(),
 });
 
-const loginUserSchema = z.object(loginSchemaObj);
+const loginUserSchema = z.object({ email: emailSchema, password: passwordSchema() });
 
 const changePasswordSchema = z.object({
   currentPassword: passwordSchema("Current Password"),
-  newPassword: passwordSchema("New Password"),
+  newPassword: newPasswordSchema("New Password"),
 });
 
 export type LoginPayload = z.infer<typeof loginUserSchema>;

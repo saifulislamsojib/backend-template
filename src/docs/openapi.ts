@@ -17,9 +17,13 @@ const appKeyDescription = "A valid app key includes the access JWT in the respon
 
 const describePassword = (schema: z.ZodString) => {
   return schema.meta({
-    description:
-      "After trimming, at least 8 characters with an uppercase letter (A–Z), a lowercase " +
+    description: [
+      "After trimming, at least 8 characters with an uppercase letter (A–Z), a lowercase",
       'letter (a–z), a digit (0–9), and a special character from `!@/$%^&*(),.?":{}|<>`.',
+      schema.description,
+    ]
+      .filter(Boolean)
+      .join(" "),
     format: "password",
     minLength: 8,
     writeOnly: true,

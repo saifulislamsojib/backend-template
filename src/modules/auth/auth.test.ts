@@ -7,7 +7,7 @@ import { expectEnum, types } from "@/test/utils";
 import omit from "@/utils/omit";
 import type { TSuccessResponse } from "@/utils/sendResponse";
 import { status } from "http-status";
-import { compareHashedText, createJWT, verifyJWT } from "./auth.utils";
+import { compareHashedText, createJWT, hashText, verifyJWT } from "./auth.utils";
 
 type SuccessRes = TSuccessResponse<{ user: TUserResponse }>;
 type AppSuccessRes = TSuccessResponse<{ user: TUserResponse; token: string }>;
@@ -24,6 +24,66 @@ const testUser = {
 let token: string;
 
 describe(`Auth apis test, API = ${baseUrl}`, () => {
+  describe("password byte limits", () => {
+    const boundaryPassword = `Aa1!${"é".repeat(34)}`;
+    const tooLong = `${boundaryPassword}x`;
+    const invalid = {
+      status: status.BAD_REQUEST,
+      success: false,
+      type: ERROR_TYPE.validationError,
+    };
+
+    it("accepts 72 UTF-8 bytes after trimming and rejects 73 on registration", async () => {
+      const body = { ...testUser, email: "boundary@example.com" };
+      const url = `${baseUrl}/register`;
+      const error = await apiTester({
+        url,
+        method: "post",
+        body: { ...body, password: tooLong },
+        expected: invalid,
+      });
+      expect(error.message).toContain("72 UTF-8 bytes");
+      await apiTester({
+        url,
+        method: "post",
+        body: { ...body, password: ` ${boundaryPassword} ` },
+        expected: { status: status.CREATED },
+      });
+    });
+
+    it("allows a legacy password over 72 bytes for login and verification during rotation", async () => {
+      const email = "legacy-password@example.com";
+      const currentPassword = `Legacy1!${"é".repeat(33)}`;
+      await userRepository.createUser({
+        name: "Legacy user",
+        email,
+        password: await hashText(currentPassword),
+      });
+      const login = await apiTester<AppSuccessRes>({
+        url: `${baseUrl}/login`,
+        method: "post",
+        body: { email, password: currentPassword },
+        isApp: true,
+      });
+      const url = `${baseUrl}/change-password`;
+      const appToken = login.data.token;
+      const error = await apiTester({
+        url,
+        method: "post",
+        appToken,
+        body: { currentPassword, newPassword: tooLong },
+        expected: invalid,
+      });
+      expect(error.message).toContain("72 UTF-8 bytes");
+      await apiTester({
+        url,
+        method: "post",
+        appToken,
+        body: { currentPassword, newPassword: boundaryPassword },
+      });
+    });
+  });
+
   // register api test
   describe(`POST API = ${baseUrl}/register (register)`, () => {
     const url = `${baseUrl}/register`;
