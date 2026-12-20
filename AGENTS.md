@@ -6,7 +6,7 @@ This file provides guidance to AI agents when working with code in this reposito
 
 Express 5 + TypeScript backend template (ESM, Node >= 24.22.3) with MongoDB (Mongoose), Redis caching, JWT auth, Zod validation, Pino logging, and Docker configurations. The repository pins Node 26.13.1 in `.nvmrc` and pnpm 12.21.0 in `package.json`; pnpm is enforced by `preinstall`.
 
-Bun (v1.4.4) is supported as an optional runtime and bundler only. pnpm remains the package manager and Vitest the test runner — do not use Bun for installing dependencies or running tests.
+Bun (v1.5.0) is supported as an optional runtime and bundler only. pnpm remains the package manager and Vitest the test runner — do not use Bun for installing dependencies or running tests.
 
 ## Commands
 

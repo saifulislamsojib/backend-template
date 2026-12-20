@@ -22,7 +22,7 @@ A production-oriented Express 5 API starter written in TypeScript. It provides M
 - pnpm 12 or later
 - A MongoDB instance
 - Redis for local development and Docker deployments
-- Bun 1.4.4 (optional, only for the Bun scripts)
+- Bun 1.5.0 (optional, only for the Bun scripts)
 
 ## Quick start
 
