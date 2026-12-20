@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.7.1](https://github.com/saifulislamsojib/backend-template/compare/v1.7.0...v1.7.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **auth:** limit new passwords to 72 UTF-8 bytes ([3d58405](https://github.com/saifulislamsojib/backend-template/commit/3d584054ffe042b630f03be79a53a8d07588948a))
+* **config:** enforce bounds on numeric environment variables ([fe5acbb](https://github.com/saifulislamsojib/backend-template/commit/fe5acbbf7b0fad234f03b69ddcacb70bd11e1a7f))
+* **http:** redact app keys and apply CORS before body parsing ([3e41990](https://github.com/saifulislamsojib/backend-template/commit/3e419905ab57d4a3012dca9220a0f25cda5286ac))
+* **logger:** redact Set-Cookie headers from logs ([184304a](https://github.com/saifulislamsojib/backend-template/commit/184304a72961ca835b5f3d94e7917e46bdc3ff92))
+* **middleware:** sanitize request body parser errors ([a8ab377](https://github.com/saifulislamsojib/backend-template/commit/a8ab377a2ba448bcb925dc384c83ceca1c6e4a8c))
+
 ## [1.7.0](https://github.com/saifulislamsojib/backend-template/compare/v1.6.0...v1.7.0) (2026-12-20)
 
 
