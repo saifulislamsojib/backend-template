@@ -59,6 +59,7 @@ Application configuration is validated at startup. The following environment var
 | `JWT_ACCESS_EXPIRES_IN_MINUTES`          | No       | `10080`       | Access-token lifetime in minutes (7 days).                                   |
 | `BCRYPT_SALT_ROUNDS`                     | Yes      | —             | bcrypt work factor, such as `10`.                                            |
 | `CLIENT_ORIGIN`                          | Yes      | —             | Allowed CORS origin, for example `http://localhost:3000`.                    |
+| `API_DOCS_ENABLED`                       | No       | Varies        | `true` or `false`; defaults to `true` only in development.                   |
 | `LOG_LEVEL`                              | No       | `info`        | Pino level: `trace`, `debug`, `info`, `warn`, `error`, `fatal`, or `silent`. |
 
 Example local configuration:
@@ -93,6 +94,7 @@ LOG_LEVEL=info
 | `pnpm format`                            | Format supported files with Prettier.                     |
 | `pnpm test` / `pnpm test:w`              | Run tests once or in watch mode.                          |
 | `pnpm coverage`                          | Run tests with coverage reporting.                        |
+| `pnpm openapi:generate`                  | Export the OpenAPI specification to `openapi.json`.       |
 | `pnpm docker`                            | Start the production Compose stack in the background.     |
 | `pnpm docker-stage`                      | Start the staging Compose stack in the background.        |
 | `pnpm docker:sh`, `pnpm docker-stage:sh` | Open a shell in the corresponding application container.  |
@@ -110,6 +112,18 @@ The API is mounted at `/api/v1`.
 | `POST` | `/api/v1/auth/login`           | No             | Authenticate an existing user.                 |
 | `GET`  | `/api/v1/auth/me`              | Required       | Return the authenticated user.                 |
 | `POST` | `/api/v1/auth/change-password` | Required       | Change password and issue a new session token. |
+
+### OpenAPI documentation
+
+With the server running locally, open [the Scalar API reference](http://localhost:8080/docs) or fetch the [OpenAPI JSON](http://localhost:8080/openapi.json). Both routes are enabled by default only in development. Set `API_DOCS_ENABLED=true` to expose them in any environment or `API_DOCS_ENABLED=false` to hide them. The Scalar UI loads a version-pinned bundle from jsDelivr.
+
+To write the same specification to `openapi.json` in the current directory, run:
+
+```bash
+pnpm openapi:generate
+```
+
+The export does not require an `.env` file, a running API server, MongoDB, or Redis. The generated file is ignored by Git.
 
 ### Authentication
 

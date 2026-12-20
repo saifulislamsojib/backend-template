@@ -5,6 +5,10 @@ const log_levels = ["trace", "debug", "info", "warn", "error", "fatal", "silent"
 
 export const envValidationSchema = z.object({
   NODE_ENV: z.enum(node_envs).default("development"),
+  API_DOCS_ENABLED: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   DB_URI: z.url().trim(),
   APP_KEY: z.string().trim().min(8),
   JWT_ACCESS_SECRET: z.string().trim().min(10),

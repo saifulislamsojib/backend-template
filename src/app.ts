@@ -1,5 +1,6 @@
 import env from "@/configs/env";
 import logger from "@/configs/logger";
+import createDocsRoute from "@/docs/docs.route";
 import globalErrorHandler from "@/middleware/globalErrorhandler";
 import notFound from "@/middleware/notFound";
 import apiRoutes from "@/routes/api.routes";
@@ -11,7 +12,7 @@ import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { pinoHttp } from "pino-http";
 
-const { CLIENT_ORIGIN, NODE_ENV } = env;
+const { API_DOCS_ENABLED, CLIENT_ORIGIN, NODE_ENV } = env;
 
 // app initialization
 const app = express();
@@ -41,6 +42,10 @@ if (NODE_ENV !== "test") {
 }
 
 // all routes
+if (API_DOCS_ENABLED ?? NODE_ENV === "development") {
+  app.use(createDocsRoute());
+}
+
 app.use("/", rootRoute);
 app.use("/api/v1", apiRoutes);
 
