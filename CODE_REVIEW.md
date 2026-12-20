@@ -55,14 +55,6 @@ Generated files, `node_modules`, local secrets, and log data were excluded. This
 - **Verification:** `"Aa1!" + "x".repeat(68) + "FIRST"` and the same prefix ending in `"SECOND"` both authenticated.
 - **Fix:** Enforce a maximum of 72 UTF-8 bytes consistently across password inputs, or migrate to a hashing algorithm that supports the intended input length.
 
-### 6. P2 — Saving an existing user hashes an absent or already-hashed password
-
-**Location:** `src/modules/user/user.model.ts:26-30,45-47`.
-
-- **Trigger / impact:** A model consumer loads an existing user, changes an ordinary field, and calls `save()`. With the default projection, the missing password causes hashing to throw; with `+password`, the stored hash is hashed again and login breaks. Current routes do not expose a profile-save operation; this affects model consumers.
-- **Verification:** Both cases were reproduced with an in-memory database.
-- **Fix:** Return from the pre-save hook unless `this.isModified("password")` is true, then hash only the changed plaintext password.
-
 ### 7. P2 — Invalid JSON and oversized JSON are reported as server failures
 
 **Location:** `src/middleware/globalErrorhandler.ts:24-27,29-72`; `src/app.ts:21`.
@@ -79,30 +71,6 @@ Generated files, `node_modules`, local secrets, and log data were excluded. This
 - **Verification:** The installed `createClient` against an unreachable endpoint left `get` pending after 250 ms; source provides no command deadline and retains default reconnect behavior. The probe establishes pending behavior, while configuration establishes the absence of an application bound.
 - **Fix:** Disable offline queuing, check readiness, and bound command execution. Cache consumers may fall back; the auth limiter must return a controlled dependency failure rather than silently bypassing rate-limit enforcement.
 
-### 9. P2 — Redis teardown failures prevent exit and re-enter shutdown
-
-**Location:** `src/utils/server.ts:15-19`; `src/server.ts:23-25`.
-
-- **Trigger / impact:** Shut down with Redis already closed or disconnected. A rejected `quit()` skips `process.exit` and produces an unhandled rejection that calls `closeServer` again; an offline queued quit can instead leave teardown pending.
-- **Verification:** The installed client's `quit()` on a closed client rejected with `ClientClosedError`. Static control-flow inspection confirms the uncaught promise rejection and shutdown re-entry path.
-- **Fix:** Guard shutdown against re-entry, settle cleanup failures with `allSettled`/`finally`, and enforce a bounded teardown deadline before exiting with the intended code.
-
-### 10. P2 — Fresh Linux log bind mounts can prevent container startup
-
-**Location:** `compose.yml:26-27`; `docker-compose.stage.yml:26-27`; `Dockerfile:38`; `.env.example:8`; `src/configs/logger.ts:19-36`.
-
-- **Trigger / impact:** Start Compose on a fresh Linux host where Docker auto-creates `./logs` as root-owned, with example file logging enabled. The application runs as `node` (UID 1000) and cannot create log files in the mounted directory, causing startup failure.
-- **Verification:** A reproduction using the existing local application image exited with `EACCES` under equivalent mount permissions; no fresh image build was performed.
-- **Fix:** Provision the host log directory with ownership writable by the container user before startup, or use stdout logging for containers.
-
-### 11. P2 — The production image defaults to a logger dependency it omits
-
-**Location:** `Dockerfile:18,29-40`; `src/configs/env.ts:7`; `src/configs/logger.ts:10-12`.
-
-- **Trigger / impact:** Launch the image directly with required settings but without `NODE_ENV`. Environment validation defaults to development, so the logger imports `pino-pretty`, which production dependencies omit, and startup fails. Compose explicitly sets `NODE_ENV` and is unaffected by this particular defect.
-- **Verification:** The existing local application image reproduced the missing-`pino-pretty` failure; source confirms the production-only dependency installation and missing image-level environment default.
-- **Fix:** Set `ENV NODE_ENV=production` in the runtime stage. Document that an env file explicitly setting development overrides this default and is unsuitable for the production-only image.
-
 ### 12. P2 — Numeric environment transforms accept invalid settings
 
 **Location:** `src/configs/env.ts:11-14,19-31`.
@@ -110,11 +78,3 @@ Generated files, `node_modules`, local secrets, and log data were excluded. This
 - **Trigger / impact:** Supply nonnumeric or negative values. `parseInt` transforms have no finite, integer, or range validation, allowing invalid settings through startup checks: a NaN port cannot validly listen, a `NaNm` JWT lifetime throws, and NaN bcrypt rounds are accepted by bcrypt rather than enforcing the configured cost.
 - **Verification:** Actual schema `safeParse` accepted `PORT=abc`, `BCRYPT_SALT_ROUNDS=abc`, and `JWT_ACCESS_EXPIRES_IN_MINUTES=abc`, producing NaN. Node's `createServer().listen(NaN)` threw `ERR_SOCKET_BAD_PORT`; JWT signing rejected `NaNm`. `bcrypt.hash(password, NaN)` silently used 10 rounds, confirmed with `getRounds`.
 - **Fix:** Validate complete numeric inputs as finite integers with setting-specific ranges, including valid ports, positive lifetimes/TTLs, and supported bcrypt costs. Apply safe defaults only to omitted values, separately from invalid-input handling.
-
-### 13. P3 — Console streams drop configured debug and trace logs
-
-**Location:** `src/configs/logger.ts:13,15,72`.
-
-- **Trigger / impact:** Set `LOG_LEVEL=debug` or `trace`. Console stream entries omit a level and `multistream` defaults to an info threshold, silently discarding lower-level events despite the logger setting.
-- **Verification:** The installed Pino implementation emitted only info when debug and info messages were sent through the equivalent default multistream configuration.
-- **Fix:** Give console stream entries an explicit `trace` threshold and let the logger's configured level perform filtering; retain the intentional error/fatal thresholds for file streams.

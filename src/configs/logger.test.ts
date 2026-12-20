@@ -1,5 +1,9 @@
+import express from "express";
+import { status } from "http-status";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { pinoHttp } from "pino-http";
+import request from "supertest";
 import { vi } from "vitest";
 
 vi.mock("./env", () => ({
@@ -47,6 +51,28 @@ describe("logger output", () => {
       level: "warn",
       requestId: "request-123",
       msg: "visible message",
+    });
+  });
+
+  it("redacts Set-Cookie in HTTP completion logs", async () => {
+    const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const { default: logger } = await import("./logger");
+    const token = "synthetic-cookie-token";
+    const app = express();
+    app.use(pinoHttp({ logger: logger.child({}, { level: "info" }) }));
+    app.get("/", (_req, res) => {
+      res.cookie("access-token", token).sendStatus(status.OK);
+    });
+
+    const response = await request(app).get("/").expect(status.OK);
+    expect(response.get("Set-Cookie")).toContain(`access-token=${token}; Path=/`);
+
+    expect(write).toHaveBeenCalledTimes(1);
+    const output = String(write.mock.calls[0]?.[0]);
+    expect(output).not.toContain(token);
+    expect(JSON.parse(output)).toMatchObject({
+      msg: "request completed",
+      res: { statusCode: status.OK, headers: { "set-cookie": "[REDACTED]" } },
     });
   });
 
