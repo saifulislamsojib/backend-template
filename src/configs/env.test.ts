@@ -52,6 +52,49 @@ describe("environment validation", () => {
       false,
     );
   });
+
+  describe.each([
+    ["PORT", 1, 65535],
+    ["REDIS_PORT", 1, 65535],
+    ["BCRYPT_SALT_ROUNDS", 4, 31],
+    ["JWT_ACCESS_EXPIRES_IN_MINUTES", 1, 35791394],
+    ["REDIS_CACHE_REVALIDATE_TIME_IN_SECONDS", 1, 2147483647],
+  ] as const)("%s", (key, min, max) => {
+    const parse = (value: string) =>
+      envValidationSchema.safeParse({ ...validEnvironment, [key]: value });
+
+    it("accepts both bounds as numbers", () => {
+      for (const value of [min, max]) {
+        expect(parse(String(value)).data?.[key]).toBe(value);
+      }
+    });
+
+    it.each([
+      "",
+      " ",
+      " 10",
+      "10\n",
+      "abc",
+      "12abc",
+      "1.5",
+      "1e1",
+      "0x10",
+      "+10",
+      "-1",
+      "9007199254740992",
+    ])("rejects invalid decimal input %j", (value) => expect(parse(value).success).toBe(false));
+
+    it("rejects integers just outside the bounds", () => {
+      expect(parse(String(min - 1)).success).toBe(false);
+      expect(parse(String(max + 1)).success).toBe(false);
+    });
+  });
+
+  it("requires an explicit bcrypt cost", () => {
+    expect(
+      envValidationSchema.safeParse({ ...validEnvironment, BCRYPT_SALT_ROUNDS: undefined }).success,
+    ).toBe(false);
+  });
 });
 
 describe("startup validation with the documented example", () => {
