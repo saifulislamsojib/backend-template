@@ -78,6 +78,7 @@ const errors = {
   authentication: failure(status.UNAUTHORIZED, ERROR_TYPE.unauthorized),
   forbidden: failure(status.FORBIDDEN, ERROR_TYPE.forbidden),
   notFound: failure(status.NOT_FOUND, ERROR_TYPE.notFound),
+  bodyTooLarge: failure(status.REQUEST_ENTITY_TOO_LARGE, ERROR_TYPE.validationError),
   rateLimit: failure(status.TOO_MANY_REQUESTS, ERROR_TYPE.appError),
   server: failure(status.INTERNAL_SERVER_ERROR, ERROR_TYPE.serverError),
 };
@@ -127,6 +128,7 @@ const register = withOptionalAppKey(
       ERROR_TYPE.appError,
       ERROR_TYPE.duplicateEntry,
     ),
+    errors.bodyTooLarge,
     errors.rateLimit,
   ),
 ).build({
@@ -145,6 +147,7 @@ const login = withOptionalAppKey(
     status.OK,
     failure(status.BAD_REQUEST, ERROR_TYPE.validationError),
     errors.authentication,
+    errors.bodyTooLarge,
     errors.rateLimit,
   ),
 ).build({
@@ -186,6 +189,7 @@ const changePassword = withAuthentication(
     errors.authentication,
     errors.forbidden,
     errors.notFound,
+    errors.bodyTooLarge,
   ),
 ).build({
   method: "post",

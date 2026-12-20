@@ -18,6 +18,7 @@ vi.mock("@/configs/env", () => ({ default: env }));
 vi.mock("@/configs/logger", () => ({ default: logger }));
 
 const app = express();
+app.use(express.json({ limit: "1kb" }));
 
 app.get("/expected-error", () => {
   throw new AppError(status.FORBIDDEN, "Access denied");
@@ -133,6 +134,39 @@ describe("globalErrorHandler", () => {
       type: ERROR_TYPE.validationError,
     });
   });
+
+  it.each([
+    { body: '{"v": private123}', code: status.BAD_REQUEST, message: "Invalid JSON body" },
+    {
+      body: JSON.stringify({ v: "private123".repeat(128) }),
+      code: status.REQUEST_ENTITY_TOO_LARGE,
+      message: "Request body too large",
+    },
+  ])(
+    "returns a sanitized $code envelope for rejected JSON bodies",
+    async ({ body, code, message }) => {
+      const previousNodeEnv = env.NODE_ENV;
+      env.NODE_ENV = "development";
+      try {
+        const res = await supertest(app).post("/").type("json").send(body);
+
+        expect(res.status).toBe(code);
+        expect(res.body).toStrictEqual({
+          success: false,
+          statusCode: code,
+          message,
+          type: ERROR_TYPE.validationError,
+        });
+        expect(logger.error).toHaveBeenCalledOnce();
+        expect(logger.error.mock.calls[0]?.[0]).toMatchObject({ error: { message } });
+        expect(logger.error.mock.calls[0]?.[0]).not.toHaveProperty("stack");
+        expect(JSON.stringify(logger.error.mock.calls)).not.toContain("private123");
+        expect(logger.fatal).not.toHaveBeenCalled();
+      } finally {
+        env.NODE_ENV = previousNodeEnv;
+      }
+    },
+  );
 
   it.each([
     ["pattern", "A record with this email already exists"],

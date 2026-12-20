@@ -136,6 +136,7 @@ describe("OpenAPI operations", () => {
       statuses: [
         status.CREATED,
         status.BAD_REQUEST,
+        status.REQUEST_ENTITY_TOO_LARGE,
         status.TOO_MANY_REQUESTS,
         status.INTERNAL_SERVER_ERROR,
       ],
@@ -147,6 +148,7 @@ describe("OpenAPI operations", () => {
         status.OK,
         status.BAD_REQUEST,
         status.UNAUTHORIZED,
+        status.REQUEST_ENTITY_TOO_LARGE,
         status.TOO_MANY_REQUESTS,
         status.INTERNAL_SERVER_ERROR,
       ],
@@ -171,6 +173,7 @@ describe("OpenAPI operations", () => {
         status.UNAUTHORIZED,
         status.FORBIDDEN,
         status.NOT_FOUND,
+        status.REQUEST_ENTITY_TOO_LARGE,
         status.INTERNAL_SERVER_ERROR,
       ],
     },
@@ -273,6 +276,11 @@ describe("OpenAPI operations", () => {
 
     for (const [response, responseStatus, errorType] of [
       [loginResponses?.[status.BAD_REQUEST], status.BAD_REQUEST, "validationError"],
+      [
+        loginResponses?.[status.REQUEST_ENTITY_TOO_LARGE],
+        status.REQUEST_ENTITY_TOO_LARGE,
+        "validationError",
+      ],
       [protectedResponses?.[status.UNAUTHORIZED], status.UNAUTHORIZED, "unauthorized"],
     ] as const) {
       expect(responseSchema(response)).toMatchObject({

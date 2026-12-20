@@ -22,11 +22,18 @@ const globalErrorHandler: ErrorRequestHandler = (err: Error, req, res, next) => 
     return next("Something went wrong!");
   }
   const isAppError = err instanceof AppError;
+  const parserType = err instanceof Error && "type" in err ? err.type : undefined;
+  const isParserError = parserType === "entity.parse.failed" || parserType === "entity.too.large";
   let statusCode = isAppError ? err.statusCode : status.INTERNAL_SERVER_ERROR;
   let type: ErrorType = isAppError ? ERROR_TYPE.appError : ERROR_TYPE.serverError;
   let message = err.message || "Something went wrong!";
 
-  if (err instanceof MulterError) {
+  if (isParserError) {
+    const tooLarge = parserType === "entity.too.large";
+    statusCode = tooLarge ? status.REQUEST_ENTITY_TOO_LARGE : status.BAD_REQUEST;
+    type = ERROR_TYPE.validationError;
+    message = tooLarge ? "Request body too large" : "Invalid JSON body";
+  } else if (err instanceof MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
       type = ERROR_TYPE.fileTooLarge;
       statusCode = status.REQUEST_ENTITY_TOO_LARGE;
@@ -67,7 +74,10 @@ const globalErrorHandler: ErrorRequestHandler = (err: Error, req, res, next) => 
 
   const errorResponse: TErrorResponse = { success: false, statusCode, type, message };
 
-  if (env.NODE_ENV === "development" && err.stack) errorResponse.stack = err.stack;
+  // Parser stacks can quote the rejected request body.
+  if (!isParserError && env.NODE_ENV === "development" && err.stack) {
+    errorResponse.stack = err.stack;
+  }
 
   const logResponse = {
     reqId: req.id,
@@ -75,7 +85,7 @@ const globalErrorHandler: ErrorRequestHandler = (err: Error, req, res, next) => 
     method: req.method,
     userId: req.user?._id,
     ...errorResponse,
-    error: { name: err.name, message: err.message },
+    error: { name: err.name, message: isParserError ? message : err.message },
   };
   if (isServerError) {
     logger.fatal(logResponse, "Global Error");
